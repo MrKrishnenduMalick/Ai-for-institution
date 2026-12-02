@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1d2b5c;
+  --color-ink-soft: #33427a;
+  --color-marigold: #e9a21b;
+  --color-marigold-soft: #fbedd0;
+  --color-paper: #f5f7fa;
+  --color-line: #dde2ec;
+  --color-slate: #5b6478;
+  --color-teal: #0f7b6c;
+  --color-teal-soft: #dff1ee;
+  --color-rose: #b8404a;
+  --color-rose-soft: #f7e3e5;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-height: 1.15; }
+:focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; border-radius: 4px; }
+
+.ring-voice { box-shadow: 0 0 0 calc(4px + var(--v, 0) * 22px) color-mix(in srgb, var(--color-marigold) 28%, transparent); transition: box-shadow 120ms linear; }
+@media (prefers-reduced-motion: reduce) { .ring-voice { transition: none; } * { scroll-behavior: auto !important; } }
+
+.msg p + p { margin-top: 0.5rem; }
