@@ -1,4 +1,4 @@
-"""Vapi server URL: tool calls for both agents + call events (transcripts, handoff, end-of-call).
+"""Vapi server URL: tool calls for the single Aria assistant + call events.
 
 Shapes follow docs.vapi.ai: a POST body {"message": {...}}; tool calls come as message.type
 "tool-calls" with toolCallList[{id, function:{name, arguments}}]; the response is
@@ -21,7 +21,6 @@ from app.tools import registry as T
 
 log = logging.getLogger("adamas.vapi")
 router = APIRouter(prefix="/api/vapi", tags=["vapi"])
-SPECIALIST_NAMES = {"core admissions specialist", "core-admissions-specialist", "core admissions specialist ai"}
 
 
 def _auth(request: Request) -> None:
@@ -49,14 +48,8 @@ def _session(message: dict[str, Any]) -> Session:
     return session_for_vapi(call_id)
 
 
-def _agent_from(message: dict[str, Any]) -> str | None:
-    a = message.get("assistant") or {}
-    name = str(a.get("name") or message.get("assistantName") or "").lower()
-    if name in SPECIALIST_NAMES or "specialist" in name:
-        return "specialist"
-    if name:
-        return "primary"
-    return None
+def _agent_from(message: dict[str, Any]) -> str:
+    return "primary"
 
 
 @router.post("/tools")
@@ -65,9 +58,6 @@ async def tools(request: Request) -> dict[str, Any]:
     body = await request.json()
     message = body.get("message") or body
     s = _session(message)
-    agent = _agent_from(message)
-    if agent == "specialist" and s.current_agent != "specialist" and s.transfer:
-        s.current_agent = "specialist"
     results = []
     for item in message.get("toolCallList") or message.get("toolCalls") or []:
         fn = item.get("function") or {}
@@ -92,10 +82,6 @@ async def events(request: Request) -> dict[str, Any]:
     if kind == "tool-calls":
         return await tools(request)
     s = _session(m)
-    agent = _agent_from(m)
-    if "handoff" in kind or kind in ("assistant.started", "assistant-started"):
-        if agent == "specialist" or "specialist" in json.dumps(m.get("destination") or {}).lower():
-            s.current_agent = "specialist"
     if kind == "transcript" and m.get("transcriptType") == "final" and m.get("transcript"):
         role = "user" if m.get("role") == "user" else "assistant"
         s.add(role, m["transcript"], source="vapi")
@@ -107,7 +93,7 @@ async def events(request: Request) -> dict[str, Any]:
     elif kind == "end-of-call-report":
         s.status, s.ended_at = "completed", time.time()
         analysis = m.get("analysis") or {}
-        T.run(s, "save_call_summary", {"summary": analysis.get("summary"), "outcome": "transferred_to_specialist" if s.transfer else "resolved_by_primary"})
+        T.run(s, "save_call_summary", {"summary": analysis.get("summary"), "outcome": "admissions_office_case_created" if s.specialist_case else "resolved_by_aria"})
         artifact = m.get("artifact") or {}
         if artifact.get("transcript") and not any(x.get("source") == "vapi" for x in s.transcript):
             s.add("assistant", artifact["transcript"], source="vapi-report")

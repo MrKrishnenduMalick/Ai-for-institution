@@ -15,7 +15,7 @@ type Transfers = {
 };
 
 const REASON: Record<string, string> = {
-  explicit_request: "Asked twice for the specialist", exceptional_admission_decision: "Exception to published criteria",
+  explicit_request: "Asked twice for the admissions office", exceptional_admission_decision: "Exception to published criteria",
   official_authority_required: "Needs an official decision", unresolved_after_attempts: "Unresolved after repeated attempts", high_risk: "Safety or welfare report",
 };
 
@@ -47,12 +47,12 @@ export default function Dashboard() {
         <p className="text-sm text-slate">Updates every 5 seconds. Data store: {o.store === "supabase" ? "Supabase" : "in-memory (demo)"}.</p>
       </div>
 
-      {empty && <p className="mt-4 rounded-lg border border-line bg-white px-4 py-3">No conversations yet. Start one on the <a className="underline" href="/">Talk to Aria</a> page and it will appear here.</p>}
+      {empty && <p className="mt-4 rounded-lg border border-line bg-white px-4 py-3">No conversations yet. Start one on the <a className="underline" href="/">Talk to Tara</a> page and it will appear here.</p>}
 
       <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
         {[
           ["Conversations", o.conversations], ["Leads captured", o.leads], ["Active now", o.active_sessions],
-          ["Completed", o.completed_sessions], ["Voice sessions", o.voice_sessions], ["Resolved by Aria", `${o.primary_resolution_rate}%`],
+          ["Completed", o.completed_sessions], ["Voice sessions", o.voice_sessions], ["Resolved by Tara", `${o.primary_resolution_rate}%`],
         ].map(([k, v]) => (
           <div key={k as string} className="bg-white px-4 py-4">
             <dt className="text-sm text-slate">{k}</dt>
@@ -63,19 +63,19 @@ export default function Dashboard() {
 
       <section className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <h2 className="text-xl font-bold">Transfer analytics</h2>
-          <p className="mt-1 max-w-prose text-[15px] text-slate">The specialist should be rare. This shows whether Aria is resolving conversations on her own — the design target is about 1 in 100.</p>
+          <h2 className="text-xl font-bold">Admissions follow-up analytics</h2>
+          <p className="mt-1 max-w-prose text-[15px] text-slate">The specialist should be rare. This shows whether Tara is resolving conversations on her own — the design target is about 1 in 100.</p>
           <div className="mt-4 rounded-xl border border-line bg-white p-5">
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
               <p><span className="font-display text-4xl font-bold">{t.transfer_percentage}%</span> <span className="text-slate">of conversations transferred</span></p>
               <p className={`text-sm font-bold ${over ? "text-rose" : "text-teal"}`}>{over ? `Above the ${t.target_percentage}% target` : `Within the ${t.target_percentage}% target`}</p>
             </div>
-            <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-paper" role="img" aria-label={`${t.primary_resolutions} resolved by Aria, ${t.total_transfers} transferred`}>
+            <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-paper" role="img" aria-label={`${t.primary_resolutions} resolved by Tara, ${t.total_transfers} transferred`}>
               <div className="h-full bg-teal" style={{ width: `${100 - t.transfer_percentage}%` }} />
             </div>
             <div className="mt-2 flex justify-between text-sm">
-              <span><strong>{t.primary_resolutions}</strong> resolved by Aria</span>
-              <span><strong>{t.total_transfers}</strong> handed to the specialist</span>
+              <span><strong>{t.primary_resolutions}</strong> resolved by Tara</span>
+              <span><strong>{t.total_transfers}</strong> handed to the admissions office</span>
             </div>
             <h3 className="mt-6 font-bold">Why conversations were transferred</h3>
             {t.reasons.length === 0 ? <p className="mt-1 text-[15px] text-slate">No transfers yet.</p> : (
@@ -86,7 +86,7 @@ export default function Dashboard() {
           </div>
           {t.events.length > 0 && (
             <>
-              <h3 className="mt-6 font-bold">Recent transfers</h3>
+              <h3 className="mt-6 font-bold">Recent admissions follow-ups</h3>
               <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-white text-[15px]">
                 {t.events.slice(0, 6).map((e, i) => (
                   <li key={i} className="px-4 py-2.5">

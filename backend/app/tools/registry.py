@@ -405,64 +405,55 @@ def build_summary(s: Session) -> str:
     return " ".join(bits)
 
 
-# ---------------------------------------------------------------- escalation tools
-@tool("evaluate_escalation", "Ask the escalation engine whether a transfer is genuinely justified. Call BEFORE any transfer. Usually the answer is no.",
-      {"issue": {"type": "string", "description": "e.g. exception_request, migration_credit_decision, refund_dispute, formal_grievance, harassment, ragging"},
-       "reason": {"type": "string", "description": "explicit_request | exceptional_admission_decision | official_authority_required | unresolved_after_attempts | high_risk"}})
+# ---------------------------------------------------------------- escalation and admissions-office case tools
+@tool("evaluate_escalation", "Evaluate whether a request needs an official admissions-office case. This never transfers the conversation to another AI.", 
+      {"issue": {"type": "string"}, "reason": {"type": "string"}})
 def evaluate_escalation(s: Session, a: dict[str, Any]) -> dict[str, Any]:
-    if a.get("reason") == "explicit_request" and s.channel == "voice":
+    if a.get("reason") == "explicit_request":
         s.specialist_requests += 1
-    if a.get("reason") == "exceptional_admission_decision" and s.channel == "voice":
+    if a.get("reason") == "exceptional_admission_decision":
         s.exception_requests += 1
-    if a.get("issue") and s.channel == "voice":
-        s.unresolved[a["issue"]] = s.unresolved.get(a["issue"], 0) + 1
+    if a.get("issue"):
+        issue = a["issue"]
+        s.unresolved[issue] = s.unresolved.get(issue, 0) + 1
     return {"ok": True, **escalation.evaluate(s, issue=a.get("issue"), reason=a.get("reason"))}
 
 
-@tool("transfer_to_core_admissions_agent", "Record an approved transfer and build the context packet for the specialist. Only after evaluate_escalation returned should_escalate=true.",
+@tool("transfer_to_core_admissions_agent", "Legacy compatibility only. AI-to-AI transfers are disabled. Create an admissions-office case instead.", 
       {"reason_code": {"type": "string"}, "unresolved_issue": {"type": "string"}}, ["reason_code", "unresolved_issue"])
 def transfer_to_core_admissions_agent(s: Session, a: dict[str, Any]) -> dict[str, Any]:
-    ev = escalation.evaluate(s, issue=a.get("issue"), reason=a.get("reason_code"))
-    if not ev["should_escalate"] and a.get("reason_code") not in escalation.JUSTIFIED:
-        return {"ok": False, "transferred": False, "error": "Transfer not justified", "evaluation": ev}
-    if not ev["should_escalate"]:
-        return {"ok": False, "transferred": False, "error": "Escalation engine did not approve this transfer", "evaluation": ev}
-    packet = escalation.handoff_packet(s, ev["reason_code"], a.get("unresolved_issue") or "")
-    s.transfer = {"reason_code": ev["reason_code"], "reason": ev["reason"], "unresolved_issue": a.get("unresolved_issue"),
-                  "at": time.time(), "from_agent": "primary", "to_agent": "specialist"}
-    s.current_agent = "specialist"
-    run(s, "save_transfer_event", {"reason_code": ev["reason_code"], "unresolved_issue": a.get("unresolved_issue"), "packet": packet})
-    return {"ok": True, "transferred": True, "handoff": packet,
-            "say": "Based on your situation, I want to make sure you receive the most accurate guidance. I'll connect you with our specialist admissions AI who can help with this particular issue."}
+    return {"ok": False, "transferred": False, "error": "AI-to-AI transfer is disabled. Use create_specialist_case to record an admissions-office request."}
 
 
-@tool("save_transfer_event", "Persist a transfer event (called automatically by transfer_to_core_admissions_agent).",
-      {"reason_code": {"type": "string"}, "unresolved_issue": {"type": "string"}})
+@tool("save_transfer_event", "Legacy compatibility tool. No AI transfer events are created in single-assistant mode.")
 def save_transfer_event(s: Session, a: dict[str, Any]) -> dict[str, Any]:
-    store.insert("transfer_events", {"session_id": s.id, "from_agent": "primary", "to_agent": "specialist", "reason_code": a.get("reason_code"),
-                                     "unresolved_issue": a.get("unresolved_issue"), "context_packet": a.get("packet") or {},
-                                     "channel": s.channel, "transcript_turns": len(s.transcript)})
-    save_conversation(s, {})
-    return {"ok": True}
+    return {"ok": True, "skipped": True, "note": "Single-assistant mode does not create agent-transfer events."}
 
 
-@tool("get_handoff_context", "Specialist only: fetch the full context packet passed by the primary counsellor (profile, transcript, unresolved issue).")
+@tool("get_handoff_context", "Return the current conversation context for an admissions-office case review.")
 def get_handoff_context(s: Session, a: dict[str, Any]) -> dict[str, Any]:
-    if not s.transfer:
-        return {"ok": False, "error": "No transfer recorded for this conversation."}
-    return {"ok": True, "transfer": s.transfer, **escalation.handoff_packet(s, s.transfer["reason_code"], s.transfer.get("unresolved_issue") or ""),
-            "full_transcript": [f"{m['role']}({m.get('agent') or 'student'}): {m['text']}" for m in s.transcript]}
+    return {"ok": True, "student_profile": s.profile.known(),
+            "recent_transcript": [f"{m['role']}: {m['text']}" for m in s.transcript[-12:]],
+            "eligibility_checks": s.eligibility_checks[-5:], "courses_discussed": s.recommended_courses}
 
 
-@tool("create_specialist_case", "Specialist only: record a formal case (exception review, migration equivalence, grievance, callback) for the admissions office.",
+@tool("create_specialist_case", "Create a formal admissions-office review/callback case. This records a request; it does not contact staff or make an official decision.",
       {"case_type": {"type": "string"}, "details": {"type": "string"}, "contact_preference": {"type": "string"}}, ["case_type", "details"])
 def create_specialist_case(s: Session, a: dict[str, Any]) -> dict[str, Any]:
-    case = {"case_id": "AU-" + s.id[:6].upper(), "type": a.get("case_type"), "details": a.get("details"), "contact": a.get("contact_preference"),
-            "profile": s.profile.known()}
+    case = {"case_id": "AU-" + s.id[:6].upper(), "type": a.get("case_type"),
+            "details": a.get("details"), "contact": a.get("contact_preference"),
+            "profile": s.profile.known(),
+            "context": escalation.handoff_packet(s, a.get("case_type", "official_authority_required"), a.get("details", ""))}
     s.specialist_case = case
-    store.insert("conversation_summaries", {"session_id": s.id, "summary": f"Specialist case {case['case_id']} ({case['type']}): {case['details']}",
-                                            "outcome": "specialist_case_created", "resolved_by": "specialist"})
-    return {"ok": True, **case, "note": "This is a record for the admissions office to review; it is not a decision."}
+    store.insert("conversation_summaries", {
+        "session_id": s.id,
+        "summary": f"Admissions-office case {case['case_id']} ({case['type']}): {case['details']}",
+        "outcome": "admissions_office_case_created",
+        "resolved_by": "tara",
+    })
+    s.outcome = "admissions_office_case_created"
+    return {"ok": True, "case_id": case["case_id"], "type": case["type"],
+            "note": "Recorded for admissions-office review. This does not mean a staff member has been contacted or a decision has been made."}
 
 
 @tool("analyze_message", "Run the decision engine on the student's latest message: intents, underlying concern, extracted facts, missing info and the decision tree to follow.",
@@ -480,5 +471,6 @@ def get_knowledge(s: Session, a: dict[str, Any]) -> dict[str, Any]:
             "scholarship_policy_title": SCHOLARSHIP_POLICY["title"]}
 
 
-PRIMARY_TOOLS = [n for n in TOOLS if n not in ("get_handoff_context", "create_specialist_case")]
-SPECIALIST_TOOLS = [n for n in TOOLS if n not in ("transfer_to_core_admissions_agent", "evaluate_escalation")]
+# All registered backend tools are available to the single Tara assistant.
+PRIMARY_TOOLS = list(TOOLS)
+SPECIALIST_TOOLS: list[str] = []

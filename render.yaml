@@ -15,8 +15,6 @@ services:
         sync: false
       - key: VAPI_PUBLIC_KEY
         sync: false
-      - key: VAPI_SQUAD_ID
-        sync: false
       - key: VAPI_PRIMARY_ASSISTANT_ID
         sync: false
       - key: VAPI_WEBHOOK_SECRET

@@ -25,9 +25,9 @@ from app.knowledge.catalog import COURSE_BY_ID, COURSES, LATERAL_ENTRY
 from app.knowledge.kb import KNOWLEDGE, search_kb
 from app.tools import registry as T
 
-AGENT_NAME = "Aria"
+AGENT_NAME = "Tara"
 TRANSFER_LINE = ("Based on your situation, I want to make sure you receive the most accurate guidance. "
-                 "I'll connect you with our specialist admissions AI who can help with this particular issue.")
+                 "I'll record this for admissions-office review if an official decision is required.")
 
 INTENT_TO_TREE = {
     "course_discovery": "A_course_discovery", "course_recommendation": "B_course_recommendation", "eligibility": "C_eligibility",
@@ -720,7 +720,7 @@ def h_specialist_request(t: Turn) -> None:
         t.escalate = {"issue": "explicit_request", "reason": "explicit_request", "summary": s.profile.concerns[-1] if s.profile.concerns else "Student asked for the specialist twice."}
         return
     t.say("Of course. Just so you know, I can handle most things right here — eligibility, fees, scholarships, course choice, the admission process and more — and our specialist is also an AI (for a person, the admissions line is 1800 419 7423).")
-    t.ask("What's the issue you'd like help with? If I can't resolve it, I'll bring in our Core Admissions specialist AI with everything we've discussed.")
+    t.ask("What's the issue you'd like help with? If an official decision is required, I'll record an admissions-office follow-up case.")
 
 
 @once
@@ -868,11 +868,8 @@ def _decision_path(a: dict[str, Any], t: Turn, tools_used: list[str], ev: dict[s
 
 
 def handle_message(s: Session, text: str) -> dict[str, Any]:
-    from app.engine import specialist  # local import (cycle)
-
+    """Handle every typed turn with Tara; escalation creates an office case, never an AI handoff."""
     s.add("user", text)
-    if s.current_agent == "specialist":
-        return specialist.respond(s, text)
     before = len(s.tool_calls)
     a = analyse(s, text)
     t = compose(s, a)
@@ -880,21 +877,32 @@ def handle_message(s: Session, text: str) -> dict[str, Any]:
     replies: list[dict[str, str]] = []
     if t.escalate:
         ev = T.run(s, "evaluate_escalation", {"issue": t.escalate["issue"], "reason": t.escalate["reason"]})
-        if ev["should_escalate"]:
-            tr = T.run(s, "transfer_to_core_admissions_agent", {"reason_code": ev["reason_code"], "unresolved_issue": t.escalate["summary"], "issue": t.escalate["issue"]})
-            if tr.get("transferred"):
-                pre = " ".join(t.parts)
-                msg = (pre + " " if pre else "") + TRANSFER_LINE
-                s.transcript.append({"role": "assistant", "agent": "primary", "text": msg, "ts": s.transcript[-1]["ts"], "event": "transfer"})
-                replies.append({"agent": "primary", "text": msg})
-                intro = specialist.introduce(s)
-                replies.append({"agent": "specialist", "text": intro})
+        if ev.get("should_escalate"):
+            case = T.run(s, "create_specialist_case", {
+                "case_type": ev.get("reason_code") or t.escalate["issue"],
+                "details": t.escalate.get("summary") or t.escalate["issue"],
+            })
+            prefix = " ".join(t.parts).strip()
+            if case.get("ok"):
+                msg = (prefix + "\\n\\n" if prefix else "") + (
+                    f"I've recorded this for admissions-office review. Your reference is {case['case_id']}. "
+                    "This is a request record only; it does not mean staff have been contacted or a decision has been made."
+                )
+                s.outcome = "admissions_office_case_created"
+            else:
+                msg = (prefix + "\\n\\n" if prefix else "") + (
+                    "This needs an official admissions-office decision. Please contact 1800 419 7423 "
+                    "or AU Helpdesk 9073905727."
+                )
+                s.outcome = "needs_admissions_office"
+            s.add("assistant", msg, intents=a["intents"], trees=t.trees)
+            replies.append({"agent": "primary", "text": msg})
         else:
             t.say("I'll keep helping you with this myself.")
     if not replies:
         q = t.questions[0] if t.questions else None
-        body = "\n\n".join(t.parts)
-        msg = (body + ("\n\n" + q if q else "")).strip()
+        body = "\\n\\n".join(t.parts)
+        msg = (body + ("\\n\\n" + q if q else "")).strip()
         s.last_question = q or s.last_question
         s.add("assistant", msg, intents=a["intents"], trees=t.trees)
         replies.append({"agent": "primary", "text": msg})
@@ -905,6 +913,7 @@ def handle_message(s: Session, text: str) -> dict[str, Any]:
             s.answered_topics.append(topic)
     tools_used = [c["tool"] for c in s.tool_calls[before:]]
     T.run(s, "save_conversation", {})
-    return {"session_id": s.id, "replies": replies, "current_agent": s.current_agent, "intents": a["intents"],
+    return {"session_id": s.id, "replies": replies, "current_agent": "primary", "intents": a["intents"],
             "underlying": a["underlying"], "trees": t.trees, "tools_used": tools_used, "escalation": ev,
-            "decision_path": _decision_path(a, t, tools_used, ev), "profile": s.profile.known(), "transfer": s.transfer}
+            "decision_path": _decision_path(a, t, tools_used, ev), "profile": s.profile.known(), "transfer": None,
+            "specialist_case": s.specialist_case}

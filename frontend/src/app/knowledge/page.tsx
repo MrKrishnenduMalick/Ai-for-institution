@@ -31,8 +31,8 @@ export default function Knowledge() {
 
   return (
     <div className="pt-8">
-      <h1 className="text-3xl font-bold">What Aria knows</h1>
-      <p className="mt-2 max-w-prose text-slate">Every programme, fee and rule here was read from Adamas University&apos;s official pages on 1 December 2026. Fees are the official 2026 schedule; anything Aria can&apos;t verify is labelled as such.</p>
+      <h1 className="text-3xl font-bold">What Tara knows</h1>
+      <p className="mt-2 max-w-prose text-slate">Every programme, fee and rule here was read from Adamas University&apos;s official pages on 1 December 2026. Fees are the official 2026 schedule; anything Tara can&apos;t verify is labelled as such.</p>
       {err && <p role="alert" className="mt-3 text-rose">Couldn&apos;t load: {err}</p>}
 
       <section className="mt-8">
@@ -55,7 +55,7 @@ export default function Knowledge() {
                 <tr key={c.id} className="align-top">
                   <td className="px-4 py-2"><strong>{c.name}</strong><span className="block text-sm text-slate">{c.school}</span></td>
                   <td className="px-2 py-2">{c.duration_years}</td>
-                  <td className="max-w-md px-2 py-2">{c.eligibility_published ? c.eligibility : <span className="text-slate">Not published — Aria says to confirm with admissions</span>}</td>
+                  <td className="max-w-md px-2 py-2">{c.eligibility_published ? c.eligibility : <span className="text-slate">Not published — Tara says to confirm with admissions</span>}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{inr(c.fee_first_sem)}</td>
                   <td className="px-4 py-2 text-right font-bold tabular-nums">{inr(c.fee_total)}</td>
                 </tr>

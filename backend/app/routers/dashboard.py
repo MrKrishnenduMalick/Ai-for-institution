@@ -23,9 +23,9 @@ def _guard(token: str | None) -> None:
 
 @router.get("/public/config")
 def public_config() -> dict[str, Any]:
-    return {"university": "Adamas University", "agent": "Aria",
-            "voice": {"available": bool(settings.vapi_public_key and (settings.vapi_squad_id or settings.vapi_assistant_id)),
-                      "public_key": settings.vapi_public_key, "squad_id": settings.vapi_squad_id, "assistant_id": settings.vapi_assistant_id},
+    return {"university": "Adamas University", "agent": "Tara",
+            "voice": {"available": bool(settings.vapi_public_key and settings.vapi_assistant_id),
+                      "public_key": settings.vapi_public_key, "assistant_id": settings.vapi_assistant_id},
             "llm_text_mode": bool(settings.openai_api_key), "store": store.kind}
 
 
