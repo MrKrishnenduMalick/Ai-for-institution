@@ -10,7 +10,7 @@ type Overview = {
 };
 type Transfers = {
   total_transfers: number; total_conversations: number; transfer_percentage: number; target_percentage: number;
-  reasons: { reason: string; count: number }[]; primary_resolutions: number; office_followups: number;
+  reasons: { reason: string; count: number }[]; primary_resolutions: number; specialist_resolutions: number;
   events: { session_id: string; reason_code: string; unresolved_issue: string; created_at: string; channel: string }[];
 };
 
