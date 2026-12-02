@@ -53,7 +53,7 @@ def assistant_payload(tool_ids: list[str], server_url: str, secret: str | None) 
         "name": ASSISTANT_NAME,
         "model": {
             "provider": "openai",
-            "model": "gpt-4o",
+            "model": "gpt-4o-mini",
             "temperature": 0.3,
             "messages": [{"role": "system", "content": PRIMARY_PROMPT}],
             "toolIds": tool_ids,
