@@ -279,7 +279,7 @@ function Bubble({ line }: { line: Line }) {
   return (
     <div className={`flex ${me ? "justify-end" : "justify-start"}`}>
       <div className={`msg max-w-[85%] rounded-xl px-4 py-3 text-[16px] ${me ? "bg-ink text-white" : line.who === "specialist" ? "border-l-4 border-marigold bg-paper" : "bg-paper"}`}>
-        {!me && <span className="mb-1 block text-sm font-bold text-ink-soft">{line.who === "specialist" ? "Core Admissions Specialist AI" : "Aria"}</span>}
+        {!me && <span className="mb-1 block text-sm font-bold text-ink-soft">{line.who === "specialist" ? "Admissions Office" : "Tara"}</span>}
         {line.text.split(/\n{2,}/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
       </div>
     </div>
