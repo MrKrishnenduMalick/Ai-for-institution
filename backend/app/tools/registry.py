@@ -449,7 +449,7 @@ def create_specialist_case(s: Session, a: dict[str, Any]) -> dict[str, Any]:
         "session_id": s.id,
         "summary": f"Admissions-office case {case['case_id']} ({case['type']}): {case['details']}",
         "outcome": "admissions_office_case_created",
-        "resolved_by": "aria",
+        "resolved_by": "tara",
     })
     s.outcome = "admissions_office_case_created"
     return {"ok": True, "case_id": case["case_id"], "type": case["type"],
@@ -471,6 +471,6 @@ def get_knowledge(s: Session, a: dict[str, Any]) -> dict[str, Any]:
             "scholarship_policy_title": SCHOLARSHIP_POLICY["title"]}
 
 
-# All registered backend tools are available to the single Aria assistant.
+# All registered backend tools are available to the single Tara assistant.
 PRIMARY_TOOLS = list(TOOLS)
 SPECIALIST_TOOLS: list[str] = []
