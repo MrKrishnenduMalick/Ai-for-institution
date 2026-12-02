@@ -44,7 +44,7 @@ class Session:
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     channel: str = "text"                # text | voice
     vapi_call_id: str | None = None
-    current_agent: str = "primary"       # primary | specialist
+    current_agent: str = "primary"       # single assistant: Aria
     started_at: float = field(default_factory=time.time)
     ended_at: float | None = None
     profile: StudentProfile = field(default_factory=StudentProfile)
