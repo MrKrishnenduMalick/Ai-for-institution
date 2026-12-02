@@ -14,7 +14,6 @@ class Settings:
     supabase_key: str | None = field(default_factory=lambda: os.getenv("SUPABASE_SERVICE_ROLE_KEY"))
     vapi_public_key: str | None = field(default_factory=lambda: os.getenv("VAPI_PUBLIC_KEY"))
     vapi_private_key: str | None = field(default_factory=lambda: os.getenv("VAPI_PRIVATE_KEY"))
-    vapi_squad_id: str | None = field(default_factory=lambda: os.getenv("VAPI_SQUAD_ID"))
     vapi_assistant_id: str | None = field(default_factory=lambda: os.getenv("VAPI_PRIMARY_ASSISTANT_ID"))
     vapi_webhook_secret: str | None = field(default_factory=lambda: os.getenv("VAPI_WEBHOOK_SECRET"))
     openai_api_key: str | None = field(default_factory=lambda: os.getenv("OPENAI_API_KEY"))
