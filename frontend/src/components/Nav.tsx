@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "Tara AI" },
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/conversations", label: "Conversations" },
   { href: "/knowledge", label: "Knowledge" },
 ];
 
