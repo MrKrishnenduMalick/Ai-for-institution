@@ -1,10 +1,10 @@
-"""Create/update one Vapi assistant (Aria) with all backend tools.
+"""Create/update one Vapi assistant (Tara) with all backend tools.
 
 Run from backend/:
   VAPI_PRIVATE_KEY=... VAPI_WEBHOOK_SECRET=... python scripts/setup_vapi.py --server-url https://YOUR-API.onrender.com
 Use --dry-run to write the JSON definitions without calling Vapi.
 
-The script reuses function tools by name, creates or updates a single Aria assistant,
+The script reuses function tools by name, creates or updates a single Tara assistant,
 attaches all registered backend tools, and never creates a specialist assistant or squad.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from app.tools.registry import TOOLS, SCHEMAS  # noqa: E402
 
 API = "https://api.vapi.ai"
 OUT = pathlib.Path(__file__).resolve().parents[2] / "vapi"
-ASSISTANT_NAME = "Aria - Adamas Admission Counsellor"
+ASSISTANT_NAME = "Tara - Adamas Admission Counsellor"
 VOICE_ID = "Neha"
 
 
@@ -45,7 +45,7 @@ def assistant_payload(tool_ids: list[str], server_url: str, secret: str | None) 
     if secret:
         server["headers"] = {"x-vapi-secret": secret}
     first = (
-        "Hello! I'm Aria, the AI admission counsellor for Adamas University. "
+        "Hello! I'm Tara, the AI admission counsellor for Adamas University. "
         "I can help with courses, eligibility, fees, scholarships and admissions. "
         "Are you a student or a parent, and what would you like help with?"
     )
