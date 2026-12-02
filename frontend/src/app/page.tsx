@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type SessionView, type Turn } from "@/lib/api";
 
 type Line = { who: "me" | "primary" | "specialist" | "event"; text: string; meta?: Partial<Turn> };
-type Config = { voice: { available: boolean; public_key: string | null; squad_id: string | null; assistant_id: string | null }; llm_text_mode: boolean; store: string };
+type Config = { voice: { available: boolean; public_key: string | null; assistant_id: string | null }; llm_text_mode: boolean; store: string };
 type VapiLike = { stop: () => void; on: (e: string, cb: (...a: any[]) => void) => void; setMuted: (m: boolean) => void; isMuted: () => boolean };
 
 const STARTERS = [
@@ -79,7 +79,7 @@ export default function Talk() {
       const r = await api<Turn & { state: SessionView }>(`/api/sessions/${id}/messages`, { json: { text: t, mode } });
       const add: Line[] = [];
       r.replies.forEach((x, i) => {
-        if (i > 0 && x.agent === "specialist" && r.replies[i - 1].agent === "primary") add.push({ who: "event", text: `Transferred to the Core Admissions Specialist AI. ${r.transfer?.reason || ""}` });
+        if (i > 0 && x.agent === "specialist" && r.replies[i - 1].agent === "primary") add.push({ who: "event", text: `Your enquiry needs admissions-office follow-up. ${r.transfer?.reason || ""}` });
         add.push({ who: x.agent, text: x.text, meta: r });
       });
       setLines((l) => [...l, ...add]);
@@ -113,7 +113,7 @@ export default function Talk() {
       });
       vapi.on("error", (e: unknown) => { setErr("The voice call stopped: " + JSON.stringify(e).slice(0, 160) + ". You can keep going by typing."); setVoice("off"); });
       const overrides = { variableValues: { session_id: id } };
-      const call = cfg.voice.squad_id ? await vapi.start(undefined, overrides, cfg.voice.squad_id) : await vapi.start(cfg.voice.assistant_id, overrides);
+      const call = await vapi.start(cfg.voice.assistant_id, overrides);
       if (call?.id) await api(`/api/sessions/${id}/link-vapi`, { json: { vapi_call_id: call.id } });
     } catch (e) {
       setVoice("off");
@@ -139,13 +139,13 @@ export default function Talk() {
       <section aria-label="Conversation" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
-            <h1 className="text-3xl font-bold sm:text-4xl">Ask Aria anything about getting into Adamas</h1>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-amber-800"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Adamas University · Admissions</div><h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Meet Tara, your <span className="text-amber-600">Adamas admission guide.</span></h1>
             <p className="mt-2 text-slate">Courses, eligibility, fees, scholarships, hostel and the admission process — answered from the university&apos;s official pages, with the working shown.</p>
           </div>
           <AgentBadge agent={agent} />
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-white p-4">
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm">
           <button onClick={voice === "off" ? startVoice : endConversation} disabled={!cfg?.voice.available || voice === "connecting"}
             aria-label={voice === "live" ? "End voice call" : "Start voice call"}
             style={{ ["--v" as string]: speaking ? Math.max(level, 0.25) : level * 0.6 }}
@@ -154,7 +154,7 @@ export default function Talk() {
           </button>
           <div className="min-w-0 flex-1 text-[15px]">
             {voice === "live" ? (
-              <p><strong>{speaking ? (agent === "specialist" ? "Specialist is speaking" : "Aria is speaking") : "Listening…"}</strong> <span className="text-slate">Speak naturally — you can interrupt at any time.</span></p>
+              <p><strong>{speaking ? (agent === "specialist" ? "Specialist is speaking" : "Tara is speaking") : "Listening…"}</strong> <span className="text-slate">Speak naturally — you can interrupt at any time.</span></p>
             ) : voice === "connecting" ? <p>Connecting the call…</p> : cfg?.voice.available ? (
               <p><strong>Talk by voice.</strong> <span className="text-slate">Your browser will ask for the microphone.</span></p>
             ) : (
@@ -168,7 +168,7 @@ export default function Talk() {
           )}
         </div>
 
-        <div className="mt-4 min-h-[340px] space-y-4 rounded-xl border border-line bg-white p-4 sm:p-6" aria-live="polite">
+        <div className="mt-4 min-h-[340px] space-y-4 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7" aria-live="polite">
           {lines.length === 0 && (
             <div>
               <p className="text-slate">Try one of these, or ask your own question:</p>
@@ -180,7 +180,7 @@ export default function Talk() {
             </div>
           )}
           {lines.map((l, i) => <Bubble key={i} line={l} />)}
-          {busy && <p className="text-sm text-slate">Aria is checking…</p>}
+          {busy && <p className="text-sm text-slate">Tara is checking…</p>}
           <div ref={endRef} />
         </div>
 
@@ -192,7 +192,7 @@ export default function Talk() {
           </div>
         )}
 
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="mt-4 flex gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="mt-4 flex gap-2 rounded-2xl border border-line bg-white p-2 shadow-sm">
           <label htmlFor="msg" className="sr-only">Your message</label>
           <input id="msg" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your question — e.g. 'Am I eligible for BBA with 64%?'"
             className="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-3 text-[16px] outline-none focus:border-ink-soft" />
@@ -201,9 +201,9 @@ export default function Talk() {
         </form>
       </section>
 
-      <aside className="space-y-6 lg:pt-2" aria-label="What Aria knows and how she decided">
+      <aside className="space-y-6 lg:pt-2" aria-label="Your admission profile and how she decided">
         <section>
-          <h2 className="text-lg font-bold">What Aria knows</h2>
+          <h2 className="text-lg font-bold">Your admission profile</h2>
           {profile.length === 0 ? (
             <p className="mt-2 text-[15px] text-slate">Nothing yet. Details you share — marks, subjects, interests — are remembered so you&apos;re never asked twice.</p>
           ) : (
@@ -232,12 +232,12 @@ export default function Talk() {
                 </Step>
               )}
             </ol>
-          ) : <p className="mt-2 text-[15px] text-slate">After each answer you&apos;ll see how Aria read the question, which decision tree she followed and which tools she used.</p>}
+          ) : <p className="mt-2 text-[15px] text-slate">After each answer you&apos;ll see how Tara read the question, which decision tree she followed and which tools she used.</p>}
         </section>
 
         {state?.transfer && (
           <section className="rounded-lg bg-marigold-soft p-4 text-[15px]">
-            <h2 className="text-lg font-bold">Handed to the specialist</h2>
+            <h2 className="text-lg font-bold">Admissions-office follow-up</h2>
             <p className="mt-1">{state.transfer.reason}</p>
             <p className="mt-1 text-slate">Issue: {state.transfer.unresolved_issue}</p>
             {state.specialist_case && <p className="mt-1">Case reference <strong>{state.specialist_case.case_id}</strong></p>}
@@ -267,8 +267,8 @@ function AgentBadge({ agent }: { agent: string }) {
   const spec = agent === "specialist";
   return (
     <div className={`rounded-lg px-3 py-2 text-sm ${spec ? "bg-marigold-soft text-ink" : "bg-white text-ink"} border border-line`}>
-      <span className="text-slate">Now speaking with </span>
-      <strong>{spec ? "Core Admissions Specialist AI" : "Aria, admission counsellor AI"}</strong>
+      <span className="text-slate">Your guide </span>
+      <strong>{"Tara, admission counsellor AI"}</strong>
     </div>
   );
 }
